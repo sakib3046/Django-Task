@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Modern Todo App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f6fa;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .todo-container {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #273c75;
+        }
+
+        /* Header with user info and logout */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .user-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .user-info strong {
+            color: #273c75;
+        }
+
+        .logout-btn {
+            background: #e84118;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #c0360f;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-section input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #dcdde1;
+            border-radius: 8px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .input-section input:focus {
+            border-color: #40739e;
+            box-shadow: 0 0 6px rgba(64, 115, 158, 0.3);
+        }
+
+        .input-section button {
+            background: #40739e;
+            border: none;
+            padding: 12px 20px;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .input-section button:hover {
+            background: #2f5d7c;
+        }
+
+        .task-list {
+            margin-top: 10px;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f1f2f6;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .task-item span {
+            font-size: 16px;
+            color: #2f3640;
+        }
+
+        .icons {
+            display: flex;
+            gap: 12px;
+            font-size: 18px;
+        }
+
+        .icons i {
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .icons .edit:hover { color: #44bd32; }
+        .icons .delete:hover { color: #e84118; }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .modal-close:hover {
+            color: black;
+        }
+
+        .modal-form input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .modal-form button {
+            background: #40739e;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .modal-form button:hover {
+            background: #2f5d7c;
+        }
+
+        .modal-form .cancel-btn {
+            background: #999;
+            margin-top: 5px;
+        }
+
+        .modal-form .cancel-btn:hover {
+            background: #777;
+        }
+
+        @media(max-width: 480px) {
+            .input-section {
+                flex-direction: column;
+            }
+
+            .input-section button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="todo-container">
+        <!-- Header with user info and logout button -->
+        <div class="header">
+            <div class="user-info">
+                Welcome, <strong>{{ request.user.username }}</strong>!
+            </div>
+            <a href="{% url 'logout' %}" class="logout-btn">Logout</a>
+        </div>
+
+        <h2>My Todo List</h2>
+
+        <form class="input-section" method="post" action="{% url 'todo' %}">
+            {% csrf_token %}
+            <input type="text" name="task" placeholder="Add a new task..." required />
+            <button type="submit">Add</button>
+        </form>
+
+        <div class="task-list">
+            {% if todos %}
+                {% for todo in todos %}
+                    <div class="task-item">
+                        <span>{{ todo.title }}</span>
+                        <div class="icons">
+                            <i class="edit" onclick="openEditModal({{ todo.srno }}, '{{ todo.title }}')">✏️</i>
+                            <i class="delete" onclick="if(confirm('Are you sure?')) { window.location.href='{% url 'delete_task' todo.srno %}'; }">🗑️</i>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p style="text-align: center; color: #aaa; padding: 20px;">No tasks yet. Add one to get started!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeEditModal()">&times;</span>
+            <h3>Edit Task</h3>
+            <form class="modal-form" method="post" id="editForm">
+                {% csrf_token %}
+                <input type="text" name="task" id="taskInput" placeholder="Enter task..." required />
+                <button type="submit">Update Task</button>
+                <button type="button" class="cancel-btn" onclick="closeEditModal()">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditModal(taskId, taskTitle) {
+            const modal = document.getElementById('editModal');
+            const form = document.getElementById('editForm');
+            const input = document.getElementById('taskInput');
+            
+            input.value = taskTitle;
+            form.action = '/todo/edit/' + taskId + '/';
+            modal.style.display = 'block';
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</html>
